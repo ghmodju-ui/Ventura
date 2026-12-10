@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VENTURA SPOTLESS CLEAN · Limpieza profesional</title>
+  <meta name="description" content="Servicios de limpieza residencial y comercial. Reserva y paga en línea en minutos." />
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 1. Menú fijo -->
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="#inicio" class="brand">
+        <img src="logo.svg" alt="Logo VENTURA SPOTLESS CLEAN" class="brand-logo" />
+        <span class="brand-name">VENTURA <strong>SPOTLESS CLEAN</strong></span>
+      </a>
+      <nav class="nav-links" id="navLinks">
+        <a href="#servicios">Servicios</a>
+        <a href="#productos">Productos</a>
+        <a href="#nosotros">Nosotros</a>
+        <a href="#contacto">Contacto</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="cart-btn" id="openCart" aria-label="Abrir carrito">
+          🛒 <span class="cart-count" id="cartCount">0</span>
+        </button>
+        <button class="hamburger" id="hamburger" aria-label="Abrir menú" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. Portada -->
+  <section class="hero" id="inicio">
+    <div class="bubbles" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class="container hero-grid">
+      <div class="hero-text">
+        <span class="pill">✨ Limpieza profesional con brillo de perla</span>
+        <h1>Tu espacio, <em class="grad-text">impecable</em> y radiante.</h1>
+        <p class="lead">Servicios de limpieza residencial y comercial con productos de calidad, personal confiable y resultados que se notan. Reserva y paga en línea en minutos.</p>
+        <div class="hero-buttons">
+          <a href="#servicios" class="btn btn-primary">Reservar servicio</a>
+          <a href="#productos" class="btn btn-outline">Ver productos</a>
+        </div>
+        <ul class="checks">
+          <li>✔ Personal verificado</li>
+          <li>✔ Satisfacción garantizada</li>
+          <li>✔ Pago 100% seguro</li>
+        </ul>
+      </div>
+      <div class="hero-card">
+        <img src="logo.svg" alt="" class="hero-logo" />
+        <h3>Pago seguro con Paykings</h3>
+        <p>Aceptamos tarjetas de crédito y débito, Apple Pay y Google Pay</p>
+        <p class="cards">💳 VISA · Mastercard · AMEX</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Servicios -->
+  <section class="section" id="servicios">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Servicios</span>
+        <h2>Limpieza a tu medida</h2>
+        <p>Elige el servicio que necesitas, agrégalo al carrito y reserva tu fecha.</p>
+      </div>
+      <div class="grid" id="servicesGrid"></div>
+    </div>
+  </section>
+
+  <!-- 4. Productos -->
+  <section class="section section-alt" id="productos">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Tienda</span>
+        <h2>Productos Ventura</h2>
+        <p>Los mismos productos que usamos, para mantener tu hogar brillante entre visitas.</p>
+      </div>
+      <div class="grid grid-3" id="productsGrid"></div>
+    </div>
+  </section>
+
+  <!-- 5. Nosotros -->
+  <section class="section" id="nosotros">
+    <div class="container about">
+      <div class="about-text">
+        <span class="eyebrow">Nosotros</span>
+        <h2>Brillamos en cada detalle</h2>
+        <p>En VENTURA SPOTLESS CLEAN creemos que un espacio limpio cambia tu día. Somos un equipo de profesionales capacitados y verificados que cuida tu hogar u oficina como si fuera nuestro, con productos de calidad, puntualidad y atención a cada rincón. Nuestro compromiso es simple: que al terminar, todo quede impecable.</p>
+      </div>
+      <div class="features">
+        <div class="feature"><span>🌿</span><h4>Productos ecológicos</h4><p>Seguros para niños y mascotas.</p></div>
+        <div class="feature"><span>⏱️</span><h4>Puntualidad</h4><p>Llegamos a la hora acordada, siempre.</p></div>
+        <div class="feature"><span>🛡️</span><h4>Asegurados</h4><p>Trabajamos con seguro para tu tranquilidad.</p></div>
+        <div class="feature"><span>💎</span><h4>Calidad premium</h4><p>Revisamos cada detalle antes de irnos.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Contacto -->
+  <section class="contact" id="contacto">
+    <div class="container">
+      <div class="section-head light">
+        <span class="eyebrow">Contacto</span>
+        <h2>Hablemos de tu espacio</h2>
+        <p>Escríbenos o llámanos y te ayudamos a elegir el servicio ideal.</p>
+      </div>
+      <div class="contact-grid">
+        <a class="contact-box" href="tel:[TELÉFONO]"><span>📞</span><h4>Teléfono</h4><p>[TELÉFONO]</p></a>
+        <a class="contact-box" href="mailto:[CORREO]"><span>✉️</span><h4>Correo</h4><p>[CORREO]</p></a>
+        <div class="contact-box"><span>🕗</span><h4>Horario</h4><p>Lunes a Sábado · 8:00 AM – 6:00 PM</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Pie de página -->
+  <footer class="footer">
+    <p>© <span id="year">2026</span> VENTURA SPOTLESS CLEAN. Todos los derechos reservados.</p>
+  </footer>
+
+  <!-- Carrito lateral -->
+  <div class="overlay" id="overlay"></div>
+  <aside class="cart" id="cart" aria-hidden="true" aria-label="Carrito">
+    <div class="cart-header">
+      <h3 id="cartTitle">Tu carrito</h3>
+      <button class="close" id="closeCart" aria-label="Cerrar carrito">✕</button>
+    </div>
+
+    <!-- Paso 1: artículos -->
+    <div class="cart-step" id="step1">
+      <div class="cart-items" id="cartItems"></div>
+      <div class="cart-footer">
+        <div class="total-row"><span>Total</span><strong id="cartTotal">$0.00</strong></div>
+        <button class="btn btn-primary btn-block" id="goStep2" disabled>Continuar</button>
+      </div>
+    </div>
+
+    <!-- Paso 2: datos para el pago -->
+    <form class="cart-step hidden" id="step2" novalidate>
+      <div class="cart-form">
+        <button type="button" class="back" id="backStep1">← Volver al carrito</button>
+        <label>Nombre completo*<input name="name" autocomplete="name" required maxlength="80" /></label>
+        <label>Correo*<input name="email" type="email" autocomplete="email" required maxlength="120" /></label>
+        <label>Teléfono*<input name="phone" type="tel" autocomplete="tel" required maxlength="30" /></label>
+        <label>Dirección*<input name="address" autocomplete="address-line1" required maxlength="120" /></label>
+        <label>Apto / Suite<input name="address2" autocomplete="address-line2" maxlength="60" /></label>
+        <div class="row">
+          <label>Ciudad*<input name="city" autocomplete="address-level2" required maxlength="60" /></label>
+          <label>Estado*<input name="state" autocomplete="address-level1" required maxlength="60" /></label>
+        </div>
+        <div class="row">
+          <label>Código postal*<input name="zip" autocomplete="postal-code" required maxlength="15" /></label>
+          <label>País*
+            <select name="country" required>
+              <option>Estados Unidos</option>
+              <option>Puerto Rico</option>
+              <option>México</option>
+              <option>República Dominicana</option>
+              <option>Canadá</option>
+            </select>
+          </label>
+        </div>
+
+        <fieldset class="service-fields hidden" id="serviceFields">
+          <legend>Detalles del servicio</legend>
+          <div class="row">
+            <label>Fecha preferida*<input name="date" type="date" /></label>
+            <label>Hora*
+              <select name="time">
+                <option value="08:00">8:00 AM</option>
+                <option value="10:00">10:00 AM</option>
+                <option value="12:00">12:00 PM</option>
+                <option value="14:00">2:00 PM</option>
+                <option value="16:00">4:00 PM</option>
+              </select>
+            </label>
+          </div>
+          <label>Notas<textarea name="notes" rows="3" maxlength="500" placeholder="Acceso, mascotas, áreas especiales…"></textarea></label>
+        </fieldset>
+
+        <label class="terms"><input type="checkbox" name="acceptTerms" required /> Acepto los términos del servicio y la política de cancelación (cancelaciones gratis hasta 24 horas antes).</label>
+        <p class="form-error" id="formError" role="alert"></p>
+      </div>
+      <div class="cart-footer">
+        <div class="total-row"><span>Total a pagar</span><strong id="cartTotal2">$0.00</strong></div>
+        <button type="submit" class="btn btn-primary btn-block" id="payBtn">🔒 Pagar con Paykings</button>
+        <p class="secure-note">Serás llevado a la página segura de Paykings. Nunca pedimos tu tarjeta en este sitio.</p>
+      </div>
+    </form>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
