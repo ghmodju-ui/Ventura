@@ -122,7 +122,7 @@
     const err = $('#formError');
     err.textContent = '';
     form.querySelectorAll('.invalid').forEach((el) => el.classList.remove('invalid'));
-    const required = ['name', 'email', 'phone', 'address', 'city', 'state', 'zip', 'country'];
+    const required = [];
     if (hasService()) required.push('date', 'time');
     let bad = null;
     for (const name of required) {
@@ -130,7 +130,7 @@
       if (!el.value.trim()) { el.classList.add('invalid'); bad = bad || el; }
     }
     if (bad) { err.textContent = 'Completa los campos marcados.'; bad.focus(); return false; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.elements.email.value.trim())) {
+    if (form.elements.email.value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.elements.email.value.trim())) {
       form.elements.email.classList.add('invalid'); err.textContent = 'Escribe un correo válido.'; return false;
     }
     if (hasService() && form.elements.date.value < tomorrow()) {
