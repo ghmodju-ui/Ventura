@@ -92,13 +92,10 @@ function buildOrder(body, now = new Date()) {
     zip: clean(c.zip, 15),
     country: clean(c.country, 40),
   };
-  const required = { name: 'nombre completo', email: 'correo', phone: 'teléfono', address: 'dirección', city: 'ciudad', state: 'estado', zip: 'código postal', country: 'país' };
-  for (const [k, label] of Object.entries(required)) {
-    if (!customer[k]) throw new HttpError(400, `Falta el campo: ${label}.`);
-  }
-  if (!isEmail(customer.email)) throw new HttpError(400, 'El correo no es válido.');
-  if (!/^[0-9+()\-.\s]{7,30}$/.test(customer.phone)) throw new HttpError(400, 'El teléfono no es válido.');
-  if (!COUNTRIES[customer.country]) throw new HttpError(400, 'Selecciona un país de la lista.');
+// Todos los datos del cliente son opcionales; la tarjeta se pide en la página segura de Paykings.
+  if (customer.email && !isEmail(customer.email)) throw new HttpError(400, 'El correo no es válido.');
+  if (customer.phone && !/^[0-9+()\-.\s]{7,30}$/.test(customer.phone)) throw new HttpError(400, 'El teléfono no es válido.');
+  if (customer.country && !COUNTRIES[customer.country]) throw new HttpError(400, 'Selecciona un país de la lista.');
   if (body.acceptTerms !== true) throw new HttpError(400, 'Debes aceptar los términos y la política de cancelación.');
 
   let service = null;
