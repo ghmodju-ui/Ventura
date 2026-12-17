@@ -96,19 +96,21 @@ function buildOrder(body, now = new Date()) {
   if (customer.email && !isEmail(customer.email)) throw new HttpError(400, 'El correo no es válido.');
   if (customer.phone && !/^[0-9+()\-.\s]{7,30}$/.test(customer.phone)) throw new HttpError(400, 'El teléfono no es válido.');
   if (customer.country && !COUNTRIES[customer.country]) throw new HttpError(400, 'Selecciona un país de la lista.');
-  if (body.acceptTerms !== true) throw new HttpError(400, 'Debes aceptar los términos y la política de cancelación.');
 
+  // Fecha, hora y notas del servicio también son opcionales.
   let service = null;
   if (items.some((i) => i.kind === 'service')) {
     const s = body.service || {};
-    const date = clean(s.date, 10);
-    const time = clean(s.time, 5);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) throw new HttpError(400, 'Elige una fecha preferida para el servicio.');
-    // El navegador exige "desde mañana"; aquí dejamos un día de margen por zonas horarias.
-    const minDate = todayISO(new Date(now.getTime() - 24 * 60 * 60 * 1000));
-    const maxDate = todayISO(new Date(now.getTime() + 366 * 24 * 60 * 60 * 1000));
-    if (date <= minDate || date > maxDate) throw new HttpError(400, 'La fecha del servicio debe ser a partir de mañana.');
-    if (!TIMES.includes(time)) throw new HttpError(400, 'Elige una hora válida para el servicio.');
+    let date = clean(s.date, 10);
+    let time = clean(s.time, 5);
+    if (date) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) throw new HttpError(400, 'La fecha del servicio no es válida.');
+      // El navegador exige "desde mañana"; aquí dejamos un día de margen por zonas horarias.
+      const minDate = todayISO(new Date(now.getTime() - 24 * 60 * 60 * 1000));
+      const maxDate = todayISO(new Date(now.getTime() + 366 * 24 * 60 * 60 * 1000));
+      if (date <= minDate || date > maxDate) throw new HttpError(400, 'La fecha del servicio debe ser a partir de mañana.');
+    }
+    if (time && !TIMES.includes(time)) throw new HttpError(400, 'Elige una hora válida para el servicio.');
     service = { date, time, notes: clean(s.notes, 500) };
   }
 
@@ -217,25 +219,25 @@ function paidAmount(tx) {
   return sale ? sale.amount : 0;
 }
 
-function invoiceParams(order, transactionId) {
-  const [first, ...rest] = order.customer.name.split(/\s+/);
+function invoiceParams(order, transactionId, fallbackEmail = '') {
+  const [first = '', ...rest] = order.customer.name.split(/\s+/).filter(Boolean);
   const c = order.customer;
   const p = {
     security_key: requireEnv('PAYKINGS_SECURITY_KEY'),
     invoicing: 'add_invoice',
     amount: money(order.total),
     currency: String(order.currency).toUpperCase(),
-    email: c.email,
+    email: c.email || fallbackEmail,
     payment_terms: 'upon_receipt',
     orderid: order.orderId,
     ponumber: transactionId,
     order_description: [
       `PAGADO - Transacción Paykings #${transactionId}`,
-      order.service ? `Servicio: ${order.service.date} ${order.service.time}` : '',
+      order.service && (order.service.date || order.service.time) ? `Servicio: ${order.service.date || 'fecha por confirmar'} ${order.service.time}`.trim() : '',
       order.service && order.service.notes ? `Notas: ${order.service.notes}` : '',
     ].filter(Boolean).join(' | ').slice(0, 255),
     first_name: first,
-    last_name: rest.join(' ') || first,
+    last_name: rest.join(' '),
     address1: c.address,
     address2: c.address2,
     city: c.city,
@@ -244,6 +246,8 @@ function invoiceParams(order, transactionId) {
     country: COUNTRIES[c.country],
     phone: c.phone,
   };
+  // No mandamos campos vacíos a Paykings (todos los datos del cliente son opcionales).
+  for (const k of Object.keys(p)) if (p[k] === undefined || p[k] === '') delete p[k];
   order.items.forEach((it, n) => {
     const i = n + 1;
     p[`item_product_code_${i}`] = it.sku;
@@ -256,8 +260,10 @@ function invoiceParams(order, transactionId) {
 }
 
 // Crea la factura en Paykings con el detalle del pedido y la cierra (ya está pagada).
-async function createPaidInvoice(order, transactionId) {
-  const created = new URLSearchParams(await postGateway('/api/transact.php', invoiceParams(order, transactionId)));
+async function createPaidInvoice(order, transactionId, fallbackEmail) {
+  const params = invoiceParams(order, transactionId, fallbackEmail);
+  if (!params.email) throw new HttpError(400, 'Sin correo del cliente: Paykings exige un correo para crear la factura.');
+  const created = new URLSearchParams(await postGateway('/api/transact.php', params));
   if (created.get('response') !== '1') {
     throw new HttpError(502, `Paykings no creó la factura: ${created.get('responsetext') || 'error desconocido'}`);
   }
@@ -286,7 +292,7 @@ async function confirmPayment(body, deps = {}) {
   let invoiceResult = { invoiceId: null, skipped: true };
   if (env('PAYKINGS_CREATE_INVOICE', 'true') === 'true') {
     try {
-      invoiceResult = await invoice(order, transactionId);
+      invoiceResult = await invoice(order, transactionId, tx.email);
     } catch (err) {
       // El pago ya está hecho: no lo marcamos como fallido, solo avisamos en los registros.
       console.error('[factura]', err.message);
