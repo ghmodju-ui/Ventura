@@ -3,6 +3,7 @@ const assert = require('node:assert');
 process.env.ORDER_SIGNING_SECRET = 'test-secret-test-secret-test-secret';
 process.env.PAYKINGS_CHECKOUT_KEY = 'checkout_public_test';
 process.env.PAYKINGS_SECURITY_KEY = 'sk_test';
+process.env.PAYKINGS_TOKENIZATION_KEY = 'tok_test';
 const pk = require('../lib/paykings');
 
 const now = new Date();
@@ -30,9 +31,14 @@ test('valida cantidades 1..20 y artículos inexistentes', () => {
   assert.throws(() => pk.buildOrder(b, now), /no existe/);
 });
 
-test('valida correo, términos, país y fecha/hora del servicio', () => {
+test('valida formato si se escribe, pero todo es opcional', () => {
   let b = base(); b.customer.email = 'malo'; assert.throws(() => pk.buildOrder(b, now), /correo/);
-  b = base(); b.acceptTerms = false; assert.throws(() => pk.buildOrder(b, now), /términos/);
+  b = base(); b.customer = {}; b.service = null; delete b.acceptTerms;
+  const o = pk.buildOrder(b, now);
+  assert.deepStrictEqual(o.service, { date: '', time: '', notes: '' });
+  const p = pk.invoiceParams(o, '9', 'paykings@example.com');
+  assert.strictEqual(p.email, 'paykings@example.com');
+  assert.ok(!('country' in p) && !('first_name' in p) && !('phone' in p));
   b = base(); b.customer.country = 'Marte'; assert.throws(() => pk.buildOrder(b, now), /país/);
   b = base(); b.service.date = plusDays(-1); assert.throws(() => pk.buildOrder(b, now), /mañana/);
   b = base(); b.service.time = '09:00'; assert.throws(() => pk.buildOrder(b, now), /hora/);
@@ -98,4 +104,33 @@ test('parámetros de factura incluyen detalle de cada artículo', () => {
   assert.strictEqual(p.item_quantity_2, '2');
   assert.strictEqual(p.country, 'PR');
   assert.match(p.order_description, /PAGADO - Transacción Paykings #123/);
+});
+
+test('cobro en el carrito: solo token obligatorio, monto del catálogo', async () => {
+  let sent = null;
+  const ok = { postGateway: async (path, p) => { sent = p; return 'response=1&responsetext=SUCCESS&transactionid=555'; },
+    createPaidInvoice: async () => ({ invoiceId: '42' }) };
+  const b = { paymentToken: 'tok-abc', items: [{ id: 'srv-residencial', quantity: 1, price: 1 }] };
+  const r = await pk.chargeCard(b, ok);
+  assert.strictEqual(r.transactionId, '555');
+  assert.strictEqual(r.invoiceId, null); // sin correo no hay factura
+  assert.strictEqual(sent.amount, '120.00');
+  assert.strictEqual(sent.payment_token, 'tok-abc');
+  assert.strictEqual(sent.type, 'sale');
+  assert.ok(!('email' in sent) && !('first_name' in sent));
+
+  const r2 = await pk.chargeCard({ ...b, customer: { name: 'Ana Pérez', email: 'ana@example.com' } }, ok);
+  assert.strictEqual(r2.invoiceId, '42');
+  assert.strictEqual(sent.first_name, 'Ana');
+  assert.strictEqual(sent.customer_receipt, 'true');
+
+  await assert.rejects(pk.chargeCard({ items: b.items }, ok), /tarjeta/);
+  const declined = { postGateway: async () => 'response=2&responsetext=DECLINE' };
+  await assert.rejects(pk.chargeCard(b, declined), /no aprobado: DECLINE/);
+});
+
+test('payConfig devuelve la clave pública y Collect.js', () => {
+  const c = pk.payConfig();
+  assert.strictEqual(c.tokenizationKey, 'tok_test');
+  assert.match(c.scriptUrl, /\/token\/Collect\.js$/);
 });
