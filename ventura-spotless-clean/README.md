@@ -10,12 +10,14 @@ public/                 Página (lo que ve el cliente)
   styles.css            Diseño (colores al inicio del archivo)
   app.js                Catálogo, carrito, formulario y paso a Paykings
   products.json         Servicios y productos (precios en centavos)
-  success.html          "¡Pago recibido!" (verifica el pago y vacía el carrito)
+  success.html          "¡Pago recibido!" (vacía el carrito)
   cancel.html           "Pago cancelado, no se realizó ningún cargo"
   logo.svg              Logo (esfera tipo perla naranja)
 api/
-  create-checkout.js    Función de Vercel: valida el carrito y prepara el pago
-  confirm-payment.js    Función de Vercel: verifica el pago y crea la factura
+  pay.js                Función de Vercel: cobra la tarjeta y crea la factura
+  pay-config.js         Función de Vercel: clave pública para los campos de tarjeta
+  create-checkout.js    (flujo anterior con página externa, ya no se usa)
+  confirm-payment.js    (flujo anterior con página externa, ya no se usa)
 lib/paykings.js         Lógica compartida con Paykings
 server.js               Alternativa con Express para correrlo en tu computadora
 vercel.json             Configuración de Vercel
@@ -24,32 +26,18 @@ test/                   Pruebas automáticas (npm test)
 
 ## Cómo funciona el pago
 
-1. El cliente llena el carrito y sus datos. El botón **🔒 Pagar con Paykings** llama a `/api/create-checkout`.
-2. El servidor toma los precios de `products.json` (nunca del navegador), valida cantidades (1 a 20), correo y campos obligatorios, y firma el pedido.
-3. El cliente pasa a la **página segura de Paykings** (Collect Checkout). Nuestra página **nunca pide el número de tarjeta**. Paykings envía el recibo al correo del cliente.
-4. Paykings regresa a `success.html?tid=…`. La página llama a `/api/confirm-payment`, que **consulta la transacción en Paykings**, comprueba que el monto coincide con el pedido y entonces **crea la factura** en Paykings con el detalle de cada servicio/producto, los datos del cliente, la fecha, la hora y las notas, marcada como `PAGADO - Transacción #…`, y la cierra.
+1. El cliente elige su plan y abre el carrito. **Ahí mismo paga**: lo primero que ve son los campos de **número de tarjeta, vencimiento y CVC** (obligatorios). Debajo están el nombre en la tarjeta y "Más datos" (correo, teléfono, dirección, fecha y hora del servicio), todos **opcionales**.
+2. Los campos de tarjeta los dibuja Paykings dentro de la página (Collect.js). El número de tarjeta **nunca pasa por nuestro servidor**: Paykings devuelve un token de un solo uso.
+3. El servidor (`/api/pay`) toma los precios de `products.json` (nunca del navegador), cobra el token en Paykings y, si el cliente dejó su correo, Paykings le manda el recibo.
+4. Si el pago se aprueba y hay correo, se **crea la factura en Paykings** con el detalle de cada servicio/producto, marcada como `PAGADO - Transacción #…`, y se cierra. (Paykings exige correo para crear facturas.)
 
 ## Configurar Paykings (una sola vez)
 
 En el panel de comerciante de Paykings:
 
-1. **Product Manager**: crea un producto por cada artículo con **el mismo SKU y precio** de `products.json`:
-
-   | SKU | Artículo | Precio |
-   |---|---|---|
-   | VSC-RES | Limpieza Residencial | 120.00 |
-   | VSC-PRO | Limpieza Profunda | 220.00 |
-   | VSC-OFI | Limpieza de Oficinas | 180.00 |
-   | VSC-MUD | Limpieza de Mudanza | 280.00 |
-   | VSC-ALF | Alfombras y Tapicería | 95.00 |
-   | VSC-POS | Post-Construcción | 350.00 |
-   | VSC-KIT | Kit Hogar | 39.99 |
-   | VSC-MIC | Paños Microfibra (12) | 18.99 |
-   | VSC-ARO | Aromatizante | 14.99 |
-
-2. **Collect Checkout → URL Allowlist**: agrega `https://TU-DOMINIO/success.html` y `https://TU-DOMINIO/cancel.html`.
-3. **Settings → Security Keys**: copia la **Private Security Key** (con permisos de API e invoicing) y la **Checkout Public Key**.
-4. Pide a Paykings la **URL de su pasarela** (por ejemplo `https://secure.nmi.com` o la de su marca) y confirma que tu cuenta tenga **Collect Checkout** e **Invoicing** activos.
+1. **Settings → Security Keys**: copia la **Private Security Key** (con permisos de API e invoicing) y crea/copia una **Public Tokenization Key** (es la de Collect.js).
+2. Pide a Paykings la **URL de su pasarela** (por ejemplo `https://secure.nmi.com` o la de su marca) y confirma que tu cuenta tenga **Collect.js** e **Invoicing** activos.
+3. Si en Paykings tienes reglas que exigen dirección o código postal (AVS), quítalas o ponlas en "solo avisar", porque en el sitio esos datos son opcionales.
 
 ## Poner las claves en Vercel
 
@@ -58,7 +46,7 @@ Las claves **nunca** se escriben en el código. En Vercel: **Project → Setting
 | Variable | Valor |
 |---|---|
 | `PAYKINGS_SECURITY_KEY` | Private Security Key de Paykings |
-| `PAYKINGS_CHECKOUT_KEY` | Checkout Public Key de Paykings |
+| `PAYKINGS_TOKENIZATION_KEY` | Public Tokenization Key de Paykings (Collect.js) |
 | `PAYKINGS_GATEWAY_URL` | URL de la pasarela (sin `/` al final) |
 | `ORDER_SIGNING_SECRET` | Un texto largo y aleatorio inventado por ti (32+ caracteres) |
 | `PAYKINGS_CREATE_INVOICE` | `true` (pon `false` si no quieres facturas automáticas) |
@@ -81,7 +69,7 @@ Después ve a **Deployments → Redeploy** para que tome las variables.
 
 ## Cambiar precios, contacto y colores
 
-- **Precios y textos de servicios/productos**: `public/products.json` (precio en centavos: `12000` = $120.00). Si cambias un precio, cámbialo también en el Product Manager de Paykings con el mismo SKU; si no coinciden, el pago no se confirma.
+- **Precios y textos de servicios/productos**: `public/products.json` (precio en centavos: `12000` = $120.00).
 - **Teléfono y correo**: en `public/index.html`, sección Contacto, reemplaza `[TELÉFONO]` y `[CORREO]` (también en los enlaces `tel:` y `mailto:`).
 - **Colores**: al inicio de `public/styles.css`, variables `--c1`, `--c2` y `--c3`.
 - **Logo**: reemplaza `public/logo.svg` (o usa `logo.png` y cambia las rutas en los `.html`).
