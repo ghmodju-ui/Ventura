@@ -148,18 +148,18 @@
     <form class="cart-step hidden" id="step2" novalidate>
       <div class="cart-form">
         <button type="button" class="back" id="backStep1">← Volver al carrito</button>
-        <label>Nombre completo<input name="name" autocomplete="name" maxlength="80" /></label>
-        <label>Correo<input name="email" type="email" autocomplete="email" maxlength="120" /></label>
-        <label>Teléfono<input name="phone" type="tel" autocomplete="tel" maxlength="30" /></label>
-        <label>Dirección<input name="address" autocomplete="address-line1" maxlength="120" /></label>
-        <label>Apto / Suite<input name="address2" autocomplete="address-line2" maxlength="60" /></label>
+        <label>Nombre completo <small style="font-weight:400;opacity:.7">(opcional)</small><input name="name" autocomplete="name" maxlength="80" /></label>
+        <label>Correo <small style="font-weight:400;opacity:.7">(opcional)</small><input name="email" type="email" autocomplete="email" maxlength="120" /></label>
+        <label>Teléfono <small style="font-weight:400;opacity:.7">(opcional)</small><input name="phone" type="tel" autocomplete="tel" maxlength="30" /></label>
+        <label>Dirección <small style="font-weight:400;opacity:.7">(opcional)</small><input name="address" autocomplete="address-line1" maxlength="120" /></label>
+        <label>Apto / Suite <small style="font-weight:400;opacity:.7">(opcional)</small><input name="address2" autocomplete="address-line2" maxlength="60" /></label>
         <div class="row">
-          <label>Ciudad<input name="city" autocomplete="address-level2" maxlength="60" /></label>
-          <label>Estado<input name="state" autocomplete="address-level1" maxlength="60" /></label>
+          <label>Ciudad <small style="font-weight:400;opacity:.7">(opcional)</small><input name="city" autocomplete="address-level2" maxlength="60" /></label>
+          <label>Estado <small style="font-weight:400;opacity:.7">(opcional)</small><input name="state" autocomplete="address-level1" maxlength="60" /></label>
         </div>
         <div class="row">
-          <label>Código postal<input name="zip" autocomplete="postal-code" maxlength="15" /></label>
-          <label>País
+          <label>Código postal <small style="font-weight:400;opacity:.7">(opcional)</small><input name="zip" autocomplete="postal-code" maxlength="15" /></label>
+          <label>País <small style="font-weight:400;opacity:.7">(opcional)</small>
             <select name="country">
               <option>Estados Unidos</option>
               <option>Puerto Rico</option>
@@ -173,8 +173,8 @@
         <fieldset class="service-fields hidden" id="serviceFields">
           <legend>Detalles del servicio</legend>
           <div class="row">
-            <label>Fecha preferida*<input name="date" type="date" /></label>
-            <label>Hora*
+            <label>Fecha preferida <small style="font-weight:600;color:#c0392b">(obligatorio)</small><input name="date" type="date" /></label>
+            <label>Hora <small style="font-weight:600;color:#c0392b">(obligatorio)</small>
               <select name="time">
                 <option value="08:00">8:00 AM</option>
                 <option value="10:00">10:00 AM</option>
@@ -184,11 +184,11 @@
               </select>
             </label>
           </div>
-          <label>Notas<textarea name="notes" rows="3" maxlength="500" placeholder="Acceso, mascotas, áreas especiales…"></textarea></label>
+          <label>Notas <small style="font-weight:400;opacity:.7">(opcional)</small><textarea name="notes" rows="3" maxlength="500" placeholder="Acceso, mascotas, áreas especiales…"></textarea></label>
         </fieldset>
 
-        <label class="terms"><input type="checkbox" name="acceptTerms" required /> Acepto los términos del servicio y la política de cancelación (cancelaciones gratis hasta 24 horas antes).</label>
-        <p class="form-error" id="formError" role="alert"></p>
+        <label class="terms"><input type="checkbox" name="acceptTerms" required /> <small style="font-weight:600;color:#c0392b">(obligatorio)</small> Acepto los términos del servicio y la política de cancelación (cancelaciones gratis hasta 24 horas antes).</label>
+        <p class="card-note" style="font-size:.85rem;margin:8px 0">💳 Número de tarjeta, CVC y fecha de vencimiento: <strong>obligatorios</strong>. Se piden en la página segura de Paykings.</p><p class="form-error" id="formError" role="alert"></p>
       </div>
       <div class="cart-footer">
         <div class="total-row"><span>Total a pagar</span><strong id="cartTotal2">$0.00</strong></div>
