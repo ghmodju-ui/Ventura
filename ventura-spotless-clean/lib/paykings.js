@@ -276,6 +276,107 @@ async function createPaidInvoice(order, transactionId, fallbackEmail) {
   return { invoiceId, closed: closed.get('response') === '1' };
 }
 
+// Datos públicos para dibujar los campos de tarjeta de Paykings (Collect.js) en el carrito.
+function payConfig() {
+  return {
+    tokenizationKey: requireEnv('PAYKINGS_TOKENIZATION_KEY'),
+    scriptUrl: `${gatewayUrl()}/token/Collect.js`,
+  };
+}
+
+function customerParams(order) {
+  const c = order.customer;
+  const [first = '', ...rest] = c.name.split(/\s+/).filter(Boolean);
+  return {
+    first_name: first,
+    last_name: rest.join(' '),
+    email: c.email,
+    phone: c.phone,
+    address1: c.address,
+    address2: c.address2,
+    city: c.city,
+    state: c.state,
+    zip: c.zip,
+    country: COUNTRIES[c.country],
+  };
+}
+
+function describe(order, transactionId) {
+  return [
+    transactionId ? `PAGADO - Transacción Paykings #${transactionId}` : 'VENTURA SPOTLESS CLEAN',
+    order.service && (order.service.date || order.service.time) ? `Servicio: ${order.service.date || 'fecha por confirmar'} ${order.service.time}`.trim() : '',
+    order.service && order.service.notes ? `Notas: ${order.service.notes}` : '',
+  ].filter(Boolean).join(' | ').slice(0, 255);
+}
+
+function addItems(p, order) {
+  order.items.forEach((it, n) => {
+    const i = n + 1;
+    p[`item_product_code_${i}`] = it.sku;
+    p[`item_description_${i}`] = it.name;
+    p[`item_unit_cost_${i}`] = money(it.unitPrice);
+    p[`item_quantity_${i}`] = String(it.quantity);
+    p[`item_total_amount_${i}`] = money(it.unitPrice * it.quantity);
+  });
+  return p;
+}
+
+const dropEmpty = (p) => {
+  for (const k of Object.keys(p)) if (p[k] === undefined || p[k] === null || p[k] === '') delete p[k];
+  return p;
+};
+
+function saleParams(order, paymentToken) {
+  return addItems(dropEmpty({
+    security_key: requireEnv('PAYKINGS_SECURITY_KEY'),
+    type: 'sale',
+    payment_token: paymentToken,
+    amount: money(order.total),
+    currency: String(order.currency).toUpperCase(),
+    orderid: order.orderId,
+    order_description: describe(order),
+    customer_receipt: order.customer.email ? 'true' : '',
+    ...customerParams(order),
+  }), order);
+}
+
+// Cobro directo en el carrito: el navegador manda el token de Paykings y aquí se cobra.
+// Los precios salen de products.json; el navegador no decide el monto.
+async function chargeCard(body, deps = {}) {
+  const post = deps.postGateway || postGateway;
+  const invoice = deps.createPaidInvoice || createPaidInvoice;
+  const order = buildOrder(body);
+  const paymentToken = clean(body.paymentToken, 300);
+  if (!paymentToken) throw new HttpError(400, 'Faltan los datos de la tarjeta.');
+
+  const r = new URLSearchParams(await post('/api/transact.php', saleParams(order, paymentToken)));
+  if (r.get('response') !== '1') {
+    const why = r.get('responsetext') || 'la tarjeta fue rechazada';
+    throw new HttpError(402, `Pago no aprobado: ${why}. Revisa los datos o usa otra tarjeta.`);
+  }
+  const transactionId = r.get('transactionid');
+
+  let invoiceResult = { invoiceId: null, skipped: true };
+  if (env('PAYKINGS_CREATE_INVOICE', 'true') === 'true' && order.customer.email) {
+    try {
+      invoiceResult = await invoice(order, transactionId);
+    } catch (err) {
+      // El cobro ya se hizo: no lo marcamos como fallido, solo avisamos en los registros.
+      console.error('[factura]', err.message);
+      invoiceResult = { invoiceId: null, error: true };
+    }
+  }
+
+  return {
+    ok: true,
+    orderId: order.orderId,
+    transactionId,
+    total: order.total,
+    invoiceId: invoiceResult.invoiceId,
+  };
+}
+
+// (Flujo anterior con página externa de Paykings; se deja por compatibilidad.)
 // Paso 2: tras volver de Paykings, verifica el pago y genera la factura.
 async function confirmPayment(body, deps = {}) {
   const query = deps.queryTransaction || queryTransaction;
@@ -312,10 +413,10 @@ async function confirmPayment(body, deps = {}) {
 }
 
 // Adaptador común para Vercel y Express.
-function handler(fn) {
+function handler(fn, method = 'POST') {
   return async (req, res) => {
-    if (req.method !== 'POST') {
-      res.setHeader('Allow', 'POST');
+    if (req.method !== method) {
+      res.setHeader('Allow', method);
       return res.status(405).json({ error: 'Método no permitido.' });
     }
     try {
@@ -333,6 +434,9 @@ function handler(fn) {
 
 module.exports = {
   HttpError,
+  payConfig,
+  saleParams,
+  chargeCard,
   buildOrder,
   signOrder,
   verifyOrderToken,
