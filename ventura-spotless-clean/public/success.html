@@ -12,42 +12,22 @@
   <main class="result-page">
     <div class="result-card">
       <img src="logo.svg" alt="VENTURA SPOTLESS CLEAN" />
-      <h1 id="title">Confirmando tu pago…</h1>
-      <p id="msg">Un momento, estamos verificando la transacción con Paykings.</p>
+      <h1 id="title">¡Pago recibido!</h1>
+      <p id="msg">Gracias por elegir VENTURA SPOTLESS CLEAN.</p>
       <p class="detail hidden" id="detail"></p>
       <a href="/" class="btn btn-primary">Volver al inicio</a>
     </div>
   </main>
   <script>
-    (async () => {
+    (() => {
       const $ = (s) => document.querySelector(s);
-      const tid = new URLSearchParams(location.search).get('tid');
-      const pending = JSON.parse(localStorage.getItem('vsc_pending_order') || 'null');
-      const done = (title, msg, detail) => {
-        $('#title').textContent = title;
-        $('#msg').textContent = msg;
-        if (detail) { $('#detail').textContent = detail; $('#detail').classList.remove('hidden'); }
-      };
-      if (!tid || !pending) {
-        return done('¡Pago recibido!', 'Gracias por elegir VENTURA SPOTLESS CLEAN. Recibirás la confirmación en tu correo.');
-      }
-      try {
-        const res = await fetch('/api/confirm-payment', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ transactionId: tid, orderToken: pending.orderToken }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || 'No pudimos confirmar el pago.');
-        // Pago confirmado: vacía el carrito y borra el pedido pendiente
-        localStorage.removeItem('vsc_cart');
-        localStorage.removeItem('vsc_pending_order');
-        done('¡Pago recibido!',
-          `Gracias. Te enviamos el recibo a ${data.email}. Pronto te contactaremos para confirmar los detalles.`,
-          `Pedido ${data.orderId} · Transacción ${data.transactionId} · $${(data.total / 100).toFixed(2)}` +
-          (data.invoiceId ? ` · Factura ${data.invoiceId}` : ''));
-      } catch (err) {
-        done('Estamos revisando tu pago', `${err.message} Si se hizo el cargo, escríbenos con tu número de transacción y lo resolvemos.`, `Transacción ${tid}`);
+      const q = new URLSearchParams(location.search);
+      localStorage.removeItem('vsc_cart');
+      $('#title').textContent = '¡Pago recibido!';
+      $('#msg').textContent = 'Gracias por elegir VENTURA SPOTLESS CLEAN. Pronto te contactaremos para confirmar los detalles.';
+      if (q.get('tid')) {
+        $('#detail').textContent = `Pedido ${q.get('order') || ''} · Transacción ${q.get('tid')} · $${q.get('total') || ''}` + (q.get('invoice') ? ` · Factura ${q.get('invoice')}` : '');
+        $('#detail').classList.remove('hidden');
       }
     })();
   </script>

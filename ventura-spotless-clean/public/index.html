@@ -127,7 +127,7 @@
     <p>© <span id="year">2026</span> VENTURA SPOTLESS CLEAN. Todos los derechos reservados.</p>
   </footer>
 
-  <!-- Carrito lateral -->
+  <!-- Carrito lateral: se elige el plan y se paga aquí mismo -->
   <div class="overlay" id="overlay"></div>
   <aside class="cart" id="cart" aria-hidden="true" aria-label="Carrito">
     <div class="cart-header">
@@ -135,65 +135,81 @@
       <button class="close" id="closeCart" aria-label="Cerrar carrito">✕</button>
     </div>
 
-    <!-- Paso 1: artículos -->
-    <div class="cart-step" id="step1">
-      <div class="cart-items" id="cartItems"></div>
+    <form class="cart-step" id="payForm" novalidate>
+      <div class="cart-scroll">
+        <div class="cart-items" id="cartItems"></div>
+
+        <div class="pay-box hidden" id="payBox">
+          <!-- 1. Lo obligatorio: tarjeta, vencimiento y CVC.
+               Estos campos los dibuja Paykings (Collect.js) dentro de la página:
+               el número de tarjeta nunca pasa por nuestro servidor. -->
+          <div class="card-fields">
+            <h4>💳 Pagar con tarjeta</h4>
+            <label class="pk-label">Número de tarjeta <small class="req">*</small></label>
+            <div id="ccnumber" class="pk-field"></div>
+            <div class="row">
+              <div>
+                <label class="pk-label">Vencimiento <small class="req">*</small></label>
+                <div id="ccexp" class="pk-field"></div>
+              </div>
+              <div>
+                <label class="pk-label">CVC <small class="req">*</small></label>
+                <div id="cvv" class="pk-field"></div>
+              </div>
+            </div>
+            <label>Nombre en la tarjeta <small class="opt">(opcional)</small><input name="name" autocomplete="cc-name" maxlength="80" /></label>
+          </div>
+
+          <!-- 2. Todo lo demás es opcional -->
+          <details class="optional-data">
+            <summary>Más datos <small class="opt">(opcional)</small></summary>
+            <label>Correo (para tu recibo) <small class="opt">(opcional)</small><input name="email" type="email" autocomplete="email" maxlength="120" /></label>
+            <label>Teléfono <small class="opt">(opcional)</small><input name="phone" type="tel" autocomplete="tel" maxlength="30" /></label>
+            <label>Dirección <small class="opt">(opcional)</small><input name="address" autocomplete="address-line1" maxlength="120" /></label>
+            <label>Apto / Suite <small class="opt">(opcional)</small><input name="address2" autocomplete="address-line2" maxlength="60" /></label>
+            <div class="row">
+              <label>Ciudad <small class="opt">(opcional)</small><input name="city" autocomplete="address-level2" maxlength="60" /></label>
+              <label>Estado <small class="opt">(opcional)</small><input name="state" autocomplete="address-level1" maxlength="60" /></label>
+            </div>
+            <div class="row">
+              <label>Código postal <small class="opt">(opcional)</small><input name="zip" autocomplete="postal-code" maxlength="15" /></label>
+              <label>País <small class="opt">(opcional)</small>
+                <select name="country">
+                  <option value="">—</option>
+                  <option>Estados Unidos</option>
+                  <option>Puerto Rico</option>
+                  <option>México</option>
+                  <option>República Dominicana</option>
+                  <option>Canadá</option>
+                </select>
+              </label>
+            </div>
+            <fieldset class="service-fields hidden" id="serviceFields">
+              <legend>Detalles del servicio <small class="opt">(opcional)</small></legend>
+              <div class="row">
+                <label>Fecha preferida<input name="date" type="date" /></label>
+                <label>Hora
+                  <select name="time">
+                    <option value="">Por confirmar</option>
+                    <option value="08:00">8:00 AM</option>
+                    <option value="10:00">10:00 AM</option>
+                    <option value="12:00">12:00 PM</option>
+                    <option value="14:00">2:00 PM</option>
+                    <option value="16:00">4:00 PM</option>
+                  </select>
+                </label>
+              </div>
+              <label>Notas<textarea name="notes" rows="3" maxlength="500" placeholder="Acceso, mascotas, áreas especiales…"></textarea></label>
+            </fieldset>
+          </details>
+          <p class="form-error" id="formError" role="alert"></p>
+        </div>
+      </div>
+
       <div class="cart-footer">
         <div class="total-row"><span>Total</span><strong id="cartTotal">$0.00</strong></div>
-        <button class="btn btn-primary btn-block" id="goStep2" disabled>Continuar</button>
-      </div>
-    </div>
-
-    <!-- Paso 2: datos para el pago -->
-    <form class="cart-step hidden" id="step2" novalidate>
-      <div class="cart-form">
-        <button type="button" class="back" id="backStep1">← Volver al carrito</button>
-        <label>Nombre completo <small style="font-weight:400;opacity:.7">(opcional)</small><input name="name" autocomplete="name" maxlength="80" /></label>
-        <label>Correo <small style="font-weight:400;opacity:.7">(opcional)</small><input name="email" type="email" autocomplete="email" maxlength="120" /></label>
-        <label>Teléfono <small style="font-weight:400;opacity:.7">(opcional)</small><input name="phone" type="tel" autocomplete="tel" maxlength="30" /></label>
-        <label>Dirección <small style="font-weight:400;opacity:.7">(opcional)</small><input name="address" autocomplete="address-line1" maxlength="120" /></label>
-        <label>Apto / Suite <small style="font-weight:400;opacity:.7">(opcional)</small><input name="address2" autocomplete="address-line2" maxlength="60" /></label>
-        <div class="row">
-          <label>Ciudad <small style="font-weight:400;opacity:.7">(opcional)</small><input name="city" autocomplete="address-level2" maxlength="60" /></label>
-          <label>Estado <small style="font-weight:400;opacity:.7">(opcional)</small><input name="state" autocomplete="address-level1" maxlength="60" /></label>
-        </div>
-        <div class="row">
-          <label>Código postal <small style="font-weight:400;opacity:.7">(opcional)</small><input name="zip" autocomplete="postal-code" maxlength="15" /></label>
-          <label>País <small style="font-weight:400;opacity:.7">(opcional)</small>
-            <select name="country">
-              <option>Estados Unidos</option>
-              <option>Puerto Rico</option>
-              <option>México</option>
-              <option>República Dominicana</option>
-              <option>Canadá</option>
-            </select>
-          </label>
-        </div>
-
-        <fieldset class="service-fields hidden" id="serviceFields">
-          <legend>Detalles del servicio</legend>
-          <div class="row">
-            <label>Fecha preferida <small style="font-weight:600;color:#c0392b">(obligatorio)</small><input name="date" type="date" /></label>
-            <label>Hora <small style="font-weight:600;color:#c0392b">(obligatorio)</small>
-              <select name="time">
-                <option value="08:00">8:00 AM</option>
-                <option value="10:00">10:00 AM</option>
-                <option value="12:00">12:00 PM</option>
-                <option value="14:00">2:00 PM</option>
-                <option value="16:00">4:00 PM</option>
-              </select>
-            </label>
-          </div>
-          <label>Notas <small style="font-weight:400;opacity:.7">(opcional)</small><textarea name="notes" rows="3" maxlength="500" placeholder="Acceso, mascotas, áreas especiales…"></textarea></label>
-        </fieldset>
-
-        <label class="terms"><input type="checkbox" name="acceptTerms" required /> <small style="font-weight:600;color:#c0392b">(obligatorio)</small> Acepto los términos del servicio y la política de cancelación (cancelaciones gratis hasta 24 horas antes).</label>
-        <p class="card-note" style="font-size:.85rem;margin:8px 0">💳 Número de tarjeta, CVC y fecha de vencimiento: <strong>obligatorios</strong>. Se piden en la página segura de Paykings.</p><p class="form-error" id="formError" role="alert"></p>
-      </div>
-      <div class="cart-footer">
-        <div class="total-row"><span>Total a pagar</span><strong id="cartTotal2">$0.00</strong></div>
-        <button type="submit" class="btn btn-primary btn-block" id="payBtn">🔒 Pagar con Paykings</button>
-        <p class="secure-note">Serás llevado a la página segura de Paykings. Nunca pedimos tu tarjeta en este sitio.</p>
+        <button type="submit" class="btn btn-primary btn-block" id="payBtn" disabled>🔒 Pagar</button>
+        <p class="secure-note">Pago seguro procesado por Paykings. Al pagar aceptas los términos del servicio y la política de cancelación (cancelaciones gratis hasta 24 horas antes).</p>
       </div>
     </form>
   </aside>

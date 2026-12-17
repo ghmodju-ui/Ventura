@@ -1,7 +1,6 @@
 // VENTURA SPOTLESS CLEAN · catálogo, carrito y pago con Paykings Checkout
 (() => {
   const CART_KEY = 'vsc_cart';
-  const ORDER_KEY = 'vsc_pending_order';
   const $ = (s) => document.querySelector(s);
   const fmt = (cents) => '$' + (cents / 100).toFixed(2);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -77,8 +76,9 @@
     const ls = lines();
     $('#cartCount').textContent = ls.reduce((s, l) => s + l.quantity, 0);
     $('#cartTotal').textContent = fmt(total());
-    $('#cartTotal2').textContent = fmt(total());
-    $('#goStep2').disabled = ls.length === 0;
+    $('#payBtn').disabled = ls.length === 0;
+    $('#payBtn').textContent = ls.length ? `🔒 Pagar ${fmt(total())}` : '🔒 Pagar';
+    $('#payBox').classList.toggle('hidden', ls.length === 0);
     $('#cartItems').innerHTML = ls.length
       ? ls.map((l) => `
         <div class="cart-item">
@@ -92,10 +92,10 @@
         </div>`).join('')
       : '<p class="cart-empty">Tu carrito está vacío.<br>Agrega un servicio o producto ✨</p>';
     $('#serviceFields').classList.toggle('hidden', !hasService());
-    if (!ls.length) showStep(1);
   }
 
   function openCart() {
+    setupCardFields();
     $('#cart').classList.add('open');
     $('#cart').setAttribute('aria-hidden', 'false');
     $('#overlay').classList.add('show');
@@ -105,12 +105,6 @@
     $('#cart').setAttribute('aria-hidden', 'true');
     $('#overlay').classList.remove('show');
   }
-  function showStep(n) {
-    $('#step1').classList.toggle('hidden', n !== 1);
-    $('#step2').classList.toggle('hidden', n !== 2);
-    $('#cartTitle').textContent = n === 1 ? 'Tu carrito' : 'Datos para el pago';
-  }
-
   // ---------- Formulario y pago ----------
   function tomorrow() {
     const d = new Date();
@@ -122,45 +116,70 @@
     const err = $('#formError');
     err.textContent = '';
     form.querySelectorAll('.invalid').forEach((el) => el.classList.remove('invalid'));
-    const required = [];
-    if (hasService()) required.push('date', 'time');
-    let bad = null;
-    for (const name of required) {
-      const el = form.elements[name];
-      if (!el.value.trim()) { el.classList.add('invalid'); bad = bad || el; }
-    }
-    if (bad) { err.textContent = 'Completa los campos marcados.'; bad.focus(); return false; }
+    // Lo único obligatorio es la tarjeta (lo valida Paykings). Aquí solo revisamos el formato de lo opcional.
     if (form.elements.email.value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.elements.email.value.trim())) {
-      form.elements.email.classList.add('invalid'); err.textContent = 'Escribe un correo válido.'; return false;
+      form.elements.email.classList.add('invalid'); err.textContent = 'Escribe un correo válido o déjalo vacío.'; return false;
     }
-    if (hasService() && form.elements.date.value < tomorrow()) {
+    if (hasService() && form.elements.date.value && form.elements.date.value < tomorrow()) {
       form.elements.date.classList.add('invalid'); err.textContent = 'La fecha debe ser a partir de mañana.'; return false;
     }
-    if (!form.elements.acceptTerms.checked) { err.textContent = 'Debes aceptar los términos y la política de cancelación.'; return false; }
     return true;
   }
 
-  function loadCheckoutScript(src, key) {
-    return new Promise((resolve, reject) => {
-      if (window.CollectCheckout) return resolve();
-      const s = document.createElement('script');
-      s.src = src;
-      s.setAttribute('data-checkout-key', key);
-      s.onload = () => (window.CollectCheckout ? resolve() : reject(new Error('Paykings Checkout no cargó.')));
-      s.onerror = () => reject(new Error('No se pudo conectar con Paykings.'));
-      document.head.appendChild(s);
-    });
+  // ---------- Campos de tarjeta de Paykings (Collect.js) ----------
+  // Paykings dibuja los campos de tarjeta, vencimiento y CVC dentro de la página.
+  // Nosotros solo recibimos un "token" de un solo uso; el número nunca toca nuestro servidor.
+  let cardSetup = null;
+  const cardValid = { ccnumber: false, ccexp: false, cvv: false };
+
+  function setupCardFields() {
+    if (cardSetup) return cardSetup;
+    cardSetup = (async () => {
+      const res = await fetch('/api/pay-config');
+      const cfg = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(cfg.error || 'El pago no está configurado todavía.');
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = cfg.scriptUrl;
+        s.setAttribute('data-tokenization-key', cfg.tokenizationKey);
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('No se pudo conectar con Paykings.'));
+        document.head.appendChild(s);
+      });
+      window.CollectJS.configure({
+        variant: 'inline',
+        styleSniffer: false,
+        customCss: { 'font-size': '15px', color: '#2a1606' },
+        invalidCss: { color: '#c0392b' },
+        placeholderCss: { color: '#b3a497' },
+        fields: {
+          ccnumber: { selector: '#ccnumber', title: 'Número de tarjeta', placeholder: '1234 5678 9012 3456' },
+          ccexp: { selector: '#ccexp', title: 'Vencimiento', placeholder: 'MM / AA' },
+          cvv: { selector: '#cvv', title: 'CVC', placeholder: '123', display: 'required' },
+        },
+        validationCallback: (field, valid) => {
+          cardValid[field] = valid;
+          const box = document.getElementById(field);
+          if (box) box.classList.toggle('invalid', !valid);
+        },
+        timeoutDuration: 15000,
+        timeoutCallback: () => failPay('Paykings tardó demasiado. Revisa los datos de la tarjeta e intenta otra vez.'),
+        callback: (response) => charge(response.token),
+      });
+    })().catch((e) => { cardSetup = null; $('#formError').textContent = e.message; throw e; });
+    return cardSetup;
   }
 
-  async function pay(e) {
-    e.preventDefault();
-    const form = e.target;
-    if (!validate(form)) return;
-    const btn = $('#payBtn');
-    btn.disabled = true;
-    btn.textContent = 'Conectando con Paykings…';
-    const f = form.elements;
-    const payload = {
+  function failPay(msg) {
+    $('#formError').textContent = msg;
+    $('#payBtn').disabled = false;
+    $('#payBtn').textContent = `🔒 Pagar ${fmt(total())}`;
+  }
+
+  function payload(token) {
+    const f = $('#payForm').elements;
+    return {
+      paymentToken: token,
       items: lines().map((l) => ({ id: l.id, quantity: l.quantity })),
       customer: {
         name: f.name.value, email: f.email.value, phone: f.phone.value,
@@ -168,25 +187,44 @@
         state: f.state.value, zip: f.zip.value, country: f.country.value,
       },
       service: hasService() ? { date: f.date.value, time: f.time.value, notes: f.notes.value } : null,
-      acceptTerms: f.acceptTerms.checked,
     };
+  }
+
+  async function charge(token) {
     try {
-      const res = await fetch('/api/create-checkout', {
+      const res = await fetch('/api/pay', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(payload(token)),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'No se pudo iniciar el pago.');
-      localStorage.setItem(ORDER_KEY, JSON.stringify({ orderId: data.orderId, orderToken: data.orderToken, total: data.total }));
-      await loadCheckoutScript(data.scriptUrl, data.checkoutKey);
-      // Lleva al cliente a la página segura de Paykings (aquí nunca se pide la tarjeta).
-      window.CollectCheckout.redirectToCheckout(data.checkout);
+      if (!res.ok) throw new Error(data.error || 'No se pudo completar el pago.');
+      cart = {};
+      localStorage.removeItem(CART_KEY);
+      const q = new URLSearchParams({ order: data.orderId, tid: data.transactionId, total: (data.total / 100).toFixed(2) });
+      if (data.invoiceId) q.set('invoice', data.invoiceId);
+      location.href = `success.html?${q}`;
     } catch (err) {
-      $('#formError').textContent = err.message;
-      btn.disabled = false;
-      btn.textContent = '🔒 Pagar con Paykings';
+      if (window.CollectJS && window.CollectJS.clearInputs) window.CollectJS.clearInputs();
+      failPay(err.message);
     }
+  }
+
+  async function pay(e) {
+    e.preventDefault();
+    const form = e.target;
+    if (!lines().length || !validate(form)) return;
+    try { await setupCardFields(); } catch { return; }
+    const missing = Object.entries(cardValid).filter(([, ok]) => !ok).map(([k]) => k);
+    if (missing.length) {
+      missing.forEach((k) => document.getElementById(k).classList.add('invalid'));
+      $('#formError').textContent = 'Escribe el número de tarjeta, la fecha de vencimiento y el CVC.';
+      return;
+    }
+    const btn = $('#payBtn');
+    btn.disabled = true;
+    btn.textContent = 'Procesando pago…';
+    window.CollectJS.startPaymentRequest();
   }
 
   // ---------- Eventos ----------
@@ -201,9 +239,7 @@
   $('#closeCart').addEventListener('click', closeCart);
   $('#overlay').addEventListener('click', closeCart);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCart(); });
-  $('#goStep2').addEventListener('click', () => showStep(2));
-  $('#backStep1').addEventListener('click', () => showStep(1));
-  $('#step2').addEventListener('submit', pay);
+  $('#payForm').addEventListener('submit', pay);
 
   const burger = $('#hamburger');
   burger.addEventListener('click', () => {
@@ -215,7 +251,7 @@
     if (e.target.tagName === 'A') { $('#navLinks').classList.remove('open'); burger.classList.remove('open'); }
   });
 
-  $('#step2').elements.date.min = tomorrow();
+  $('#payForm').elements.date.min = tomorrow();
   $('#year').textContent = new Date().getFullYear();
   loadCatalog().catch(() => toast('No se pudo cargar el catálogo.'));
 })();
