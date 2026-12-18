@@ -3,9 +3,9 @@
   "services": [
     { "id": "srv-residencial", "sku": "VSC-RES", "icon": "🏠", "name": "Limpieza Residencial", "description": "Limpieza completa de casa o apartamento: cocina, baños, habitaciones, pisos y polvo.", "price": 12000, "unit": "por visita" },
     { "id": "srv-profunda", "sku": "VSC-PRO", "icon": "✨", "name": "Limpieza Profunda", "description": "Detalle a fondo: dentro de electrodomésticos, zócalos, ventanas interiores y desinfección.", "price": 22000, "unit": "por visita" },
-    { "id": "srv-oficinas", "sku": "VSC-OFI", "icon": "🏢", "name": "Limpieza de Oficinas", "description": "Escritorios, áreas comunes, baños y vaciado de basura.", "price": 18000, "unit": "por visita" },
+    { "id": "srv-oficinas", "sku": "VSC-OFI", "icon": "🏢", "name": "Limpieza de Oficinas", "description": "Escritorios, áreas comunes, baños y vaciado de basura.", "price": 13000, "unit": "por visita" },
     { "id": "srv-mudanza", "sku": "VSC-MUD", "icon": "📦", "name": "Limpieza de Mudanza", "description": "Entrada o salida: dejamos la propiedad lista para entregar o estrenar.", "price": 28000, "unit": "por servicio" },
-    { "id": "srv-alfombras", "sku": "VSC-ALF", "icon": "🛋️", "name": "Alfombras y Tapicería", "description": "Lavado a vapor de alfombras, sofás y sillas. Elimina manchas y olores.", "price": 9500, "unit": "por área" },
+    { "id": "srv-alfombras", "sku": "VSC-ALF", "icon": "🛋️", "name": "Alfombras y Tapicería", "description": "Lavado a vapor de alfombras, sofás y sillas. Elimina manchas y olores.", "price": 10500, "unit": "por área" },
     { "id": "srv-postobra", "sku": "VSC-POS", "icon": "🛠️", "name": "Post-Construcción", "description": "Retiro de polvo fino, residuos de pintura y escombros ligeros tras remodelaciones.", "price": 35000, "unit": "por servicio" }
   ],
   "products": [
